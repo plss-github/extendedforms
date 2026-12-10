@@ -10,8 +10,7 @@ permissions:
   contents: write
 
 env:
-  PLUGIN_NAME: extendedforms
-
+  PLUGIN_NAME: ${{ github.event.repository.name }}
 jobs:
   analyze:
     uses: ./.github/workflows/analyze.yml

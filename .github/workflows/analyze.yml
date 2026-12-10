@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  PLUGIN_NAME: extendedforms
+  PLUGIN_NAME: ${{ github.event.repository.name }}
 
 concurrency:
   group: analyze-${{ github.ref }}
@@ -30,7 +30,7 @@ jobs:
       - name: Configurar PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.2"
+          php-version: "8.3"
           tools: composer
           coverage: none
 
@@ -70,25 +70,87 @@ jobs:
             echo "result=warning" >> "$GITHUB_OUTPUT"
           fi
 
-      # ---------- 3. Verificações de segurança ----------
-      - name: Verificações de segurança
-        id: security
+      # ---------- 3. Segurança ----------
+      # 3a. Todo endpoint (front/ e ajax/) precisa exigir autenticação ou direito.
+      - name: Controle de acesso dos endpoints
+        id: access
+        run: bash .github/scripts/check-endpoints.sh .
+
+      # 3b. Taint analysis (Psalm): rastreia $_GET/$_POST até SQL e HTML sem tratamento.
+      #     Usa o código do GLPI 11 só como referência de tipos; nada é instalado nem executado.
+      - name: Taint analysis (Psalm)
+        id: taint
         run: |
-          fail=0
-          check() {  # $1 = descrição, $2 = regex
-            hits=$(grep -rnE --include='*.php' --exclude-dir={vendor,.git,node_modules} "$2" . || true)
-            if [ -n "$hits" ]; then
-              echo "::warning title=$1::$(echo "$hits" | head -n 20 | tr '\n' ' ')"
-              echo "### $1"; echo "$hits"
-              echo "$1 ($(echo "$hits" | wc -l))" >> "$RUNNER_TEMP/security.txt"
-              fail=1
-            fi
-          }
-          check "Funções perigosas"       '\b(eval|shell_exec|passthru|system|exec|proc_open|popen)\s*\('
-          check "unserialize() inseguro"  '\bunserialize\s*\('
-          check "SQL cru com variável"    '\$DB->query\s*\(\s*["'\''][^"'\'']*(\$_(GET|POST|REQUEST)|\$\w+)'
-          check "Superglobal em SQL/echo" 'echo\s+\$_(GET|POST|REQUEST)'
-          exit $fail
+          set -u
+          git clone --quiet --depth 1 --branch 11.0/bugfixes https://github.com/glpi-project/glpi.git "$RUNNER_TEMP/glpi"
+
+          # O GLPI não anota os métodos de SQL como "sink"; sem isso o Psalm não flagra SQL injection.
+          python3 - "$RUNNER_TEMP/glpi/src/DBmysql.php" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p).read()
+          for sig in ("public function query($query)", "public function doQuery($query)", "public function doQueryOrDie($query, $message = '')"):
+              if sig not in s:
+                  print("::warning title=Psalm::assinatura não encontrada no GLPI (SQL sink não aplicado): " + sig)
+                  continue
+              s = s.replace(sig, "/** @psalm-taint-sink sql $query */\n    " + sig, 1)
+          open(p, "w").write(s)
+          PY
+
+          mkdir -p "$RUNNER_TEMP/psalm" && cd "$RUNNER_TEMP/psalm"
+          composer init --no-interaction --name=ci/psalm >/dev/null
+          composer require --no-interaction --quiet vimeo/psalm
+
+          W="$GITHUB_WORKSPACE"
+          # Só inclui o que existe no plugin (nem todo plugin tem ajax/, inc/ etc.)
+          project=""
+          for d in ajax front src inc; do
+            [ -d "$W/$d" ] && project="$project<directory name=\"$W/$d\"/>"
+          done
+          for f in setup.php hook.php; do
+            [ -f "$W/$f" ] && project="$project<file name=\"$W/$f\"/>"
+          done
+          [ -n "$project" ] || { echo "::error title=Psalm::Nenhum arquivo PHP do plugin encontrado"; exit 1; }
+
+          cat > "$RUNNER_TEMP/psalm.xml" <<XML
+          <?xml version="1.0"?>
+          <psalm errorLevel="8" findUnusedCode="false" findUnusedBaselineEntry="false" resolveFromConfigFile="false" cacheDirectory="$RUNNER_TEMP/psalm-cache">
+            <projectFiles>$project</projectFiles>
+            <extraFiles>
+              <directory name="$RUNNER_TEMP/glpi/src"/>
+              <directory name="$RUNNER_TEMP/glpi/inc"/>
+            </extraFiles>
+            <issueHandlers>
+              <UndefinedClass errorLevel="suppress"/>
+              <UndefinedFunction errorLevel="suppress"/>
+              <UndefinedConstant errorLevel="suppress"/>
+              <UndefinedGlobalVariable errorLevel="suppress"/>
+              <MissingFile errorLevel="suppress"/>
+              <!-- Ruído sem relação com taint: classes Symfony do GLPI não carregadas,
+                   "global $DB" em arquivo de entrada e estilo (#[Override]) -->
+              <MissingDependency errorLevel="suppress"/>
+              <InvalidThrow errorLevel="suppress"/>
+              <InvalidGlobal errorLevel="suppress"/>
+              <MissingOverrideAttribute errorLevel="suppress"/>
+            </issueHandlers>
+            <globals>
+              <var name="DB" type="DBmysql"/>
+            </globals>
+          </psalm>
+          XML
+
+          cd "$W"
+          rc=0
+          php -d memory_limit=3G "$RUNNER_TEMP/psalm/vendor/bin/psalm" \
+            --config="$RUNNER_TEMP/psalm.xml" --taint-analysis --no-progress --threads=2 \
+            --output-format=github --report="$RUNNER_TEMP/psalm.json" || rc=$?
+
+          # 0 = sem achados | 2 = achados (aviso até calibrar) | outro = falha de execução
+          case "$rc" in
+            0) echo "result=success" >> "$GITHUB_OUTPUT" ;;
+            2) echo "result=warning" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error title=Psalm::Falha ao executar o Psalm (código $rc)"; exit 1 ;;
+          esac
 
       # ---------- 4. Estrutura do plugin ----------
       - name: Validar estrutura
@@ -109,7 +171,8 @@ jobs:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
           LINT: ${{ steps.lint.outcome }}
           PHPCS: ${{ steps.phpcs.outputs.result || steps.phpcs.outcome }}
-          SECURITY: ${{ steps.security.outcome }}
+          ACCESS: ${{ steps.access.outcome }}
+          TAINT: ${{ steps.taint.outputs.result || steps.taint.outcome }}
           STRUCTURE: ${{ steps.structure.outcome }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
@@ -123,9 +186,9 @@ jobs:
 
           icon() { case "$1" in success) echo "✅";; failure) echo "❌";; skipped) echo "⏭️";; *) echo "⚠️";; esac; }
 
-          if [ "$LINT" = success ] && [ "$PHPCS" = success ] && [ "$SECURITY" = success ] && [ "$STRUCTURE" = success ]; then
+          if [ "$LINT" = success ] && [ "$PHPCS" = success ] && [ "$ACCESS" = success ] && [ "$TAINT" = success ] && [ "$STRUCTURE" = success ]; then
             color=3066993;  title="✅ Análise OK — $PLUGIN_NAME"
-          elif [ "$LINT" = failure ] || [ "$STRUCTURE" = failure ] || [ "$SECURITY" = failure ]; then
+          elif [ "$LINT" = failure ] || [ "$STRUCTURE" = failure ] || [ "$ACCESS" = failure ] || [ "$TAINT" = failure ]; then
             color=15158332; title="❌ Análise com problemas — $PLUGIN_NAME"
           else
             color=16776960; title="⚠️ Análise com avisos — $PLUGIN_NAME"
@@ -142,13 +205,15 @@ jobs:
             f=$(grep -oE 'IN [0-9]+ FILES?' "$RUNNER_TEMP/phpcs.txt" | grep -oE '[0-9]+' || true)
             [ -n "$n" ] && phpcs_detail=" — $n violações em $f arquivos"
           fi
-          sec_detail=""
-          if [ -f "$RUNNER_TEMP/security.txt" ]; then
-            sec_detail=" — $(paste -sd ',' "$RUNNER_TEMP/security.txt" | sed 's/,/, /g')"
+          taint_detail=""
+          if [ -f "$RUNNER_TEMP/psalm.json" ]; then
+            t=$(jq '[.[] | select(.severity == "error")] | length' "$RUNNER_TEMP/psalm.json" 2>/dev/null || true)
+            [ -n "$t" ] && [ "$t" != "0" ] && taint_detail=" — $t achado(s)"
           fi
           results="$(icon "$LINT") **Sintaxe PHP**
           $(icon "$PHPCS") **Padrão GLPI (PHPCS)**$phpcs_detail
-          $(icon "$SECURITY") **Segurança**$sec_detail
+          $(icon "$ACCESS") **Acesso aos endpoints**
+          $(icon "$TAINT") **Taint analysis (Psalm)**$taint_detail
           $(icon "$STRUCTURE") **Estrutura**"
           results=$(echo "$results" | sed 's/^ *//')
 
