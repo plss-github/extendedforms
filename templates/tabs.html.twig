@@ -1,0 +1,26 @@
+{#
+ # Abas do plugin (Repository::showTabs), no topo de front/model.php,
+ # front/termtemplate.php e front/settings.php. Cada aba é uma página, então são links comuns com a
+ # aparência de aba do GLPI; "active" diz qual é a página atual.
+ #}
+<div class="container-fluid">
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link {{ active == 'models' ? 'active' }}" href="{{ models_url }}">
+                <i class="ti ti-list-details me-1"></i>{{ _n('Question', 'Questions', 2) }}
+                <span class="badge bg-secondary-lt ms-2">{{ count }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ active == 'term_templates' ? 'active' }}" href="{{ term_templates_url }}">
+                <i class="ti ti-file-certificate me-1"></i>{{ _n('Term template', 'Term templates', 2, 'extendedforms') }}
+                <span class="badge bg-secondary-lt ms-2">{{ term_templates_count }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ active == 'settings' ? 'active' }}" href="{{ settings_url }}">
+                <i class="ti ti-settings me-1"></i>{{ __('Settings', 'extendedforms') }}
+            </a>
+        </li>
+    </ul>
+</div>

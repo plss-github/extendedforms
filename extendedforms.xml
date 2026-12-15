@@ -1,0 +1,56 @@
+<root>
+   <name>ExtendedForms</name>
+   <key>extendedforms</key>
+   <!-- stable, beta, development, alpha, ... -->
+   <state>stable</state>
+   <logo>https://raw.githubusercontent.com/pluginsGLPI/extendedforms/main/extendedforms.png</logo>
+   <description>
+      <short>
+         <!-- Add as many lang tag you want -->
+         <en>ExtendedForms GLPI plugin</en>
+         <fr>Plugin GLPI ExtendedForms</fr>
+      </short>
+      <long>
+         <!-- Add as many lang tag you want -->
+         <en>A long description for ExtendedForms GLPI plugin.</en>
+         <fr>Une description longue pour le plugin GLPI ExtendedForms.</fr>
+      </long>
+   </description>
+   <homepage>https://github.com/PedroBorgonhone/ExtendedForms</homepage>
+   <download>https://github.com/pluginsGLPI/extendedforms/releases</download>
+   <issues>https://github.com/pluginsGLPI/extendedforms/issues</issues>
+   <readme>https://github.com/pluginsGLPI/extendedforms/blob/main/README.md</readme>
+   <authors>
+      <!-- Add as many author tag you want -->
+      <author>Gabriel Henrique Pereira Guimarães</author>
+      <author>Pedro Borgonhone Perioto</author>
+   </authors>
+   <versions>
+      <!-- Add as many version tag you want -->
+      <version>
+         <num>0.1.2</num>
+         <!-- Add as many compatibility tag you want -->
+         <compatibility>~11.0.0</compatibility>
+      </version>
+   </versions>
+   <langs>
+      <!-- Add as many lang tag you want -->
+      <lang>en_GB</lang>
+      <lang>pt_BR</lang>
+   </langs>
+   <license>MIT</license>
+   <!--tags>
+      <en>
+         <tag>One tag</tag>
+         <tag>Another tag</tag>
+      </en>
+      <fr>
+         <tag>Un tag</tag>
+         <tag>Un autre tag</tag>
+      </fr>
+   </tags-->
+   <!--screenshots>
+      <screenshot>https://github.com/pluginsGLPI/extendedforms/raw/main/screenshot.png</screenshot>
+      <screenshot>https://github.com/pluginsGLPI/extendedforms/raw/main/screenshot2.png</screenshot>
+   </screenshots-->
+</root>

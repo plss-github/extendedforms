@@ -1,0 +1,128 @@
+{#
+ # Formulário do modelo de termo (TermTemplate::showForm), no estilo dos
+ # modelos de notificação do GLPI. O papel timbrado não fica aqui: é o PDF
+ # anexado na aba "Documentos". As explicações ficam nos "?" (help.icon).
+ #}
+{% extends "generic_show_form.html.twig" %}
+{% import 'components/form/fields_macros.html.twig' as fields %}
+{% import '@extendedforms/components/help.html.twig' as help %}
+
+{% block form_fields %}
+    {# Mesmo padrão da tradução dos modelos de notificação do GLPI, no canto superior direito #}
+    {% do call('Ajax::createIframeModalWindow', ['extendedforms_tags' ~ rand, path('/plugins/extendedforms/front/termtemplate.tags.php'), {title: __('List of available tags')}]) %}
+    <div class="col-12 d-flex justify-content-end mb-2">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#extendedforms_tags{{ rand }}">
+            {{ __('Show list of available tags') }}
+        </button>
+    </div>
+
+    {{ fields.textField('name', item.fields['name'], __('Name'), {full_width: true}) }}
+
+    {% set content_label %}
+        {{ __('Content', 'extendedforms') }}
+        {{ help.icon(__('Text of the PDF. Use the tags of the list (button at the top), such as ##usuario## or ##ticket.id##; they are replaced by the data of who accepted the term and of the item created. Images pasted here go into the PDF.', 'extendedforms')) }}
+    {% endset %}
+    {{ fields.textareaField('content', (item.isNewItem() ? default_content : item.fields['content'])|safe_html, content_label, {
+        full_width: true,
+        rows: 20,
+        enable_richtext: true,
+        id: 'extendedforms_term_content',
+    }) }}
+
+    {% set margins_label %}
+        {{ __('Margins (mm)', 'extendedforms') }}
+        {{ help.icon(__('Space left blank at the top, on the sides and at the bottom of each page. With a letterhead, use it so the text does not cover its header and footer.', 'extendedforms')) }}
+    {% endset %}
+    {% set margins %}
+        <div class="d-flex flex-wrap gap-2">
+            {% for key, label in {
+                margin_top: __('Top', 'extendedforms'),
+                margin_sides: __('Sides', 'extendedforms'),
+                margin_bottom: __('Bottom', 'extendedforms')
+            } %}
+                <div class="input-group" style="width: 10rem;">
+                    <span class="input-group-text">{{ label }}</span>
+                    <input type="number" class="form-control" name="{{ key }}" min="0" max="{{ max_margin }}" step="1"
+                        value="{{ item.isNewItem() ? 20 : item.fields[key] }}" aria-label="{{ label }}" data-extendedforms-term-margin="{{ key }}">
+                </div>
+            {% endfor %}
+        </div>
+    {% endset %}
+    {{ fields.htmlField('', margins, margins_label, {full_width: true, wrapper_class: ''}) }}
+
+    {% set background_label %}
+        {{ __('Letterhead', 'extendedforms') }}
+        {{ help.icon(__('Attach a PDF in the "Documents" tab to use it as letterhead: it is drawn behind each page of the term. Page 1 of the term uses page 1 of the PDF, page 2 uses page 2, and so on; the last page repeats. With more than one PDF attached, the most recent is used.', 'extendedforms')) }}
+    {% endset %}
+    {% set background_value %}
+        <span class="badge bg-secondary-lt">{{ background is not null ? background.fields['filename'] : __('None', 'extendedforms') }}</span>
+    {% endset %}
+    {{ fields.htmlField('', background_value, background_label, {full_width: true}) }}
+
+    {{ fields.textareaField('comment', item.fields['comment'], __('Comments'), {full_width: true, rows: 3}) }}
+
+    {% set preview %}
+        <button type="button" class="btn btn-outline-primary" data-extendedforms-term-template-preview
+            data-url="{{ preview_url }}" data-id="{{ item.isNewItem() ? 0 : item.getID() }}">
+            <i class="ti ti-eye me-1"></i>{{ __('Preview PDF', 'extendedforms') }}
+        </button>
+        {{ help.icon(__('Opens the PDF with what is on the screen now, even before saving, and example data in place of the answers. The letterhead and the images come from what is already saved. The tags of GLPI only get values when a real item is created, so they appear as they are.', 'extendedforms')) }}
+    {% endset %}
+    {{ fields.htmlField('', preview, '', {full_width: true, wrapper_class: ''}) }}
+
+    <script>
+        (() => {
+            const button = document.querySelector('[data-extendedforms-term-template-preview]');
+            if (!button || button.dataset.ready) {
+                return;
+            }
+            button.dataset.ready = '1';
+
+            button.addEventListener('click', async () => {
+                // Abre a aba antes do pedido: depois dele o navegador bloquearia o pop-up
+                const preview = window.open('', '_blank');
+                const editor = window.tinymce ? window.tinymce.get('extendedforms_term_content') : null;
+                const data = new FormData();
+                data.append('action', 'preview');
+                data.append('termtemplates_id', button.dataset.id);
+                data.append('content', editor ? editor.getContent() : document.getElementById('extendedforms_term_content').value);
+                document.querySelectorAll('[data-extendedforms-term-margin]').forEach((input) => {
+                    data.append(input.dataset.extendedformsTermMargin, input.value);
+                });
+
+                const response = await fetch(button.dataset.url, {
+                    method: 'POST',
+                    body: data,
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Glpi-Csrf-Token': getAjaxCsrfToken(),
+                    },
+                });
+                if (!response.ok) {
+                    preview?.close();
+                    let message = {{ __('The action could not be completed. Reload the page and try again.', 'extendedforms')|json_encode|raw }};
+                    try {
+                        message = (await response.json()).error || message;
+                    } catch (e) {
+                        // Resposta sem JSON (ex.: página de erro do GLPI)
+                    }
+                    glpi_toast_error(message);
+                    return;
+                }
+
+                const url = URL.createObjectURL(await response.blob());
+                if (preview) {
+                    preview.location = url;
+                } else {
+                    // Navegador bloqueou a aba nova: baixa o PDF como arquivo
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'termo.pdf';
+                    link.click();
+                }
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+            });
+        })();
+    </script>
+{% endblock %}

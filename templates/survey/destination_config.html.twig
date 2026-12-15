@@ -1,0 +1,192 @@
+{#
+ # Configuração do destino "Registro de pesquisa" (Form\SurveyDestination::renderConfigForm).
+ #
+ # - Link do cliente: escolhe um cliente e monta o link do formulário com o
+ #   parâmetro efc assinado e o QR code (ajax/survey_link.php). Não é salvo:
+ #   os campos do gerador começam com "_" e ficam fora de config[...].
+ # - Quem pode ver as estatísticas: mesmo seletor da aba "Controles de acesso".
+ #   O GLPI grava o config como chega; SurveyDestination::normalizeInput o
+ #   transforma em AllowListConfig (o campo posted_name marca o envio).
+ #
+ # Este trecho é carregado por AJAX a cada vez que o destino é aberto, então
+ # o JS registra os eventos uma vez só (window.extendedformsSurveyLink).
+ #}
+{% import '@extendedforms/components/help.html.twig' as help %}
+
+<input type="hidden" name="config[{{ posted_name }}]" value="1">
+
+<div class="mb-3" data-extendedforms-survey-link data-url="{{ link_url }}" data-form-id="{{ form.getID() }}">
+    <label class="form-label d-flex align-items-center gap-1">
+        <i class="ti ti-qrcode"></i>{{ __('Client link', 'extendedforms') }}
+        {% if client_question is null %}
+            {{ help.icon(__('Add a "Client from the link" question to the form to generate one link per client.', 'extendedforms')) }}
+        {% else %}
+            {{ help.icon(__('Choose the client to get the link of the form and its QR code. Each client has its own link, and the answers are counted for that client in the statistics.', 'extendedforms')) }}
+        {% endif %}
+        {% if not has_direct_access %}
+            <span class="text-warning d-inline-flex">
+                {{ help.icon(__('The "Direct access" of the form is not active: the link only works for people who already have access to the form. Activate it in the "Access controls" tab to receive answers without login.', 'extendedforms')) }}
+            </span>
+        {% endif %}
+    </label>
+
+    {% if client_question is not null %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div style="min-width: 16rem;">
+                {{ client_dropdown|raw }}
+            </div>
+            <button type="button" class="btn btn-outline-primary" data-extendedforms-survey-action="generate">
+                <i class="ti ti-link me-1"></i>{{ __('Generate link', 'extendedforms') }}
+            </button>
+        </div>
+
+        <div class="d-none mt-3" data-extendedforms-survey-result>
+            <div class="input-group mb-2">
+                <input type="text" class="form-control" readonly data-extendedforms-survey-url
+                    aria-label="{{ __('Client link', 'extendedforms') }}">
+                <button type="button" class="btn btn-outline-secondary" data-extendedforms-survey-action="copy"
+                    title="{{ __('Copy', 'extendedforms') }}" aria-label="{{ __('Copy', 'extendedforms') }}">
+                    <i class="ti ti-copy"></i>
+                </button>
+            </div>
+            <div class="d-flex flex-wrap align-items-end gap-3">
+                <div class="border rounded p-2 bg-white" style="width: 12rem;" data-extendedforms-survey-qrcode></div>
+                <div class="d-flex flex-column align-items-start gap-2">
+                    <button type="button" class="btn btn-ghost-secondary" data-extendedforms-survey-action="download">
+                        <i class="ti ti-download me-1"></i>{{ __('Download QR code', 'extendedforms') }}
+                    </button>
+                    <button type="button" class="btn btn-ghost-secondary" data-extendedforms-survey-action="print">
+                        <i class="ti ti-printer me-1"></i>{{ __('Print', 'extendedforms') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<div class="mb-3">
+    <label class="form-label d-flex align-items-center gap-1">
+        <i class="ti ti-chart-bar"></i>{{ __('Who can see the statistics', 'extendedforms') }}
+        {{ help.icon(__('Besides the people who can edit the form, who can open the "Statistics" tab and export the answers.', 'extendedforms')) }}
+    </label>
+    {{ call('Glpi\\Form\\AccessControl\\ControlType\\AllowListDropdown::show', [
+        viewers_name,
+        viewers,
+        {'aria_label': __('Who can see the statistics', 'extendedforms')}
+    ])|raw }}
+</div>
+
+<script>
+    if (!window.extendedformsSurveyLink) {
+        window.extendedformsSurveyLink = true;
+
+        const messages = {{ {
+            error: __('The link could not be generated. Reload the page and try again.', 'extendedforms'),
+            choose: __('Choose a client', 'extendedforms'),
+            copied: __('Link copied', 'extendedforms'),
+        }|json_encode|raw }};
+
+        const show = (panel, data) => {
+            panel.dataset.clientName = data.name;
+            panel.querySelector('[data-extendedforms-survey-url]').value = data.url;
+            // O SVG original (tamanho fixo) é o que vai para o download
+            panel.extendedformsSvg = data.svg;
+            const code = panel.querySelector('[data-extendedforms-survey-qrcode]');
+            code.innerHTML = data.svg;
+            code.querySelector('svg')?.setAttribute('width', '100%');
+            code.querySelector('svg')?.removeAttribute('height');
+            panel.querySelector('[data-extendedforms-survey-result]').classList.remove('d-none');
+        };
+
+        const generate = async (panel) => {
+            const client = panel.querySelector('select[name="_extendedforms_survey_client"]');
+            // A entidade raiz tem ID 0
+            if (!client || client.value === '' || !(parseInt(client.value, 10) >= 0)) {
+                glpi_toast_warning(messages.choose);
+                return;
+            }
+
+            const data = new FormData();
+            data.append('forms_id', panel.dataset.formId);
+            data.append('items_id', client.value);
+            const response = await fetch(panel.dataset.url, {
+                method: 'POST',
+                body: data,
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-Glpi-Csrf-Token': getAjaxCsrfToken(),
+                },
+            });
+            let json = {};
+            try {
+                json = await response.json();
+            } catch (e) {
+                // Resposta sem JSON (ex.: página de erro do GLPI)
+            }
+            if (!response.ok || !json.url) {
+                glpi_toast_error(json.error || messages.error);
+                return;
+            }
+            show(panel, json);
+        };
+
+        // Nome de arquivo a partir do nome do cliente
+        const filename = (panel) => 'qrcode-' + (panel.dataset.clientName || 'cliente')
+            .normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() + '.svg';
+
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-extendedforms-survey-action]');
+            const panel = button?.closest('[data-extendedforms-survey-link]');
+            if (!panel) {
+                return;
+            }
+
+            const url = panel.querySelector('[data-extendedforms-survey-url]').value;
+            const svg = panel.extendedformsSvg || '';
+
+            switch (button.dataset.extendedformsSurveyAction) {
+                case 'generate':
+                    generate(panel);
+                    break;
+                case 'copy':
+                    navigator.clipboard.writeText(url).then(() => glpi_toast_info(messages.copied));
+                    break;
+                case 'download': {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}));
+                    link.download = filename(panel);
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                    break;
+                }
+                case 'print': {
+                    // Página só com o QR code, o nome do cliente e o link
+                    const page = window.open('', '_blank');
+                    if (!page) {
+                        break;
+                    }
+                    const title = document.createElement('h2');
+                    title.textContent = panel.dataset.clientName || '';
+                    const code = document.createElement('div');
+                    code.style.width = '8cm';
+                    code.innerHTML = svg;
+                    code.querySelector('svg')?.setAttribute('width', '100%');
+                    code.querySelector('svg')?.removeAttribute('height');
+                    const text = document.createElement('p');
+                    text.style.wordBreak = 'break-all';
+                    text.textContent = url;
+                    page.document.body.style.fontFamily = 'sans-serif';
+                    page.document.body.style.textAlign = 'center';
+                    code.style.margin = '0 auto';
+                    page.document.body.append(title, code, text);
+                    page.document.title = title.textContent;
+                    page.focus();
+                    page.print();
+                    break;
+                }
+            }
+        });
+    }
+</script>

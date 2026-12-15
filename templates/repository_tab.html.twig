@@ -1,0 +1,147 @@
+{# Aba "Repositório" de um formulário (src/Repository.php::showForForm).
+ # Explicações ficam nos "?" (help.icon), não como texto solto. #}
+{% import '@extendedforms/components/help.html.twig' as help %}
+{% set action = path('/plugins/extendedforms/front/repository.form.php') %}
+
+<div class="p-3">
+    {% if repository is null %}
+        <p>{{ __('The question repository has not been created yet.', 'extendedforms') }}</p>
+        <a href="{{ config_url }}" class="btn btn-primary">
+            <i class="ti ti-books me-1"></i>{{ __('Open the question repository', 'extendedforms') }}
+        </a>
+
+    {% elseif is_repository %}
+        <div class="alert alert-info">
+            <i class="ti ti-books me-1"></i>
+            {{ __('This form is the question repository. Its questions are available as models in the other forms.', 'extendedforms') }}
+        </div>
+        <a href="{{ config_url }}" class="btn btn-outline-primary">
+            {{ __('Open the question repository', 'extendedforms') }}
+        </a>
+
+    {% else %}
+        <h4 class="d-flex align-items-center gap-1">
+            {{ __('Repository models', 'extendedforms') }}
+            {{ help.icon(__('Models come from the form %s.', 'extendedforms')|format(repository.fields.name)) }}
+        </h4>
+
+        {% if models is empty %}
+            <p>{{ __('The repository has no questions yet.', 'extendedforms') }}</p>
+        {% else %}
+            <table class="table table-hover card-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('Model', 'extendedforms') }}</th>
+                        <th>{{ __('Type') }}</th>
+                        <th>{{ __('Section', 'extendedforms') }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for model in models %}
+                        <tr>
+                            <td>{{ model.name }}</td>
+                            <td>{{ model.type }}</td>
+                            <td colspan="2">
+                                <form method="post" action="{{ action }}" class="d-flex gap-2">
+                                    <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="forms_forms_id" value="{{ form.getID() }}">
+                                    <input type="hidden" name="models_id" value="{{ model.id }}">
+                                    <select name="forms_sections_id" class="form-select form-select-sm w-auto"
+                                            aria-label="{{ __('Section', 'extendedforms') }}">
+                                        {% for section_id, section_name in sections %}
+                                            <option value="{{ section_id }}">{{ section_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" name="add_model" class="btn btn-sm btn-primary">
+                                        <i class="ti ti-plus me-1"></i>{{ __('Add') }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if model_sections is not empty %}
+            <h4 class="mt-4 d-flex align-items-center gap-1">
+                {{ __('Repository sections', 'extendedforms') }}
+                {{ help.icon(__('Adds the section with its name and all its questions: in the first section of the form, if it is still empty, or at the end of the form. Each question stays linked to its model and receives the changes made to it. GLPI only shows the section names when the form has more than one section.', 'extendedforms')) }}
+            </h4>
+            <table class="table table-hover card-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('Section', 'extendedforms') }}</th>
+                        <th>{{ _n('Question', 'Questions', 2) }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for model_section in model_sections %}
+                        <tr>
+                            <td>{{ model_section.name }}</td>
+                            <td>{{ model_section.questions|join(', ') }}</td>
+                            <td class="text-end">
+                                <form method="post" action="{{ action }}">
+                                    <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="forms_forms_id" value="{{ form.getID() }}">
+                                    <input type="hidden" name="models_sections_id" value="{{ model_section.id }}">
+                                    <button type="submit" name="add_section" class="btn btn-sm btn-primary">
+                                        <i class="ti ti-plus me-1"></i>{{ __('Add') }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if own_questions is not empty %}
+            <h4 class="mt-4 d-flex align-items-center gap-1">
+                {{ __('Save questions of this form in the repository', 'extendedforms') }}
+                {{ help.icon(__('The question becomes a model, and the question in this form starts receiving the changes made to the model.', 'extendedforms')) }}
+            </h4>
+            <table class="table table-hover card-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('Question', 'extendedforms') }}</th>
+                        <th>{{ __('Type') }}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for question in own_questions %}
+                        <tr>
+                            <td>{{ question.name }}</td>
+                            <td>{{ question.type }}</td>
+                            <td class="text-end">
+                                <form method="post" action="{{ action }}">
+                                    <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="forms_forms_id" value="{{ form.getID() }}">
+                                    <input type="hidden" name="questions_id" value="{{ question.id }}">
+                                    <button type="submit" name="save_as_model" class="btn btn-sm btn-outline-primary">
+                                        <i class="ti ti-books me-1"></i>{{ __('Save in the repository', 'extendedforms') }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if linked is not empty %}
+            <h4 class="mt-4 d-flex align-items-center gap-1">
+                {{ __('Questions of this form that come from the repository', 'extendedforms') }}
+                {{ help.icon(__('Changes made here to the name, description, type, options or default value of these questions are replaced the next time the model is edited. To change them in every form, edit the model in the repository.', 'extendedforms')) }}
+            </h4>
+            <ul>
+                {% for item in linked %}
+                    <li>{{ item.name }} <span class="text-muted">({{ __('model: %s', 'extendedforms')|format(item.model) }})</span></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endif %}
+</div>

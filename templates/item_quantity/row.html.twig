@@ -1,0 +1,41 @@
+{#
+ # Uma linha da "Lista com quantidade" (QuestionTypeItemQuantity::renderRow).
+ # Uma célula por coluna; colunas de número ficam mais estreitas.
+ #}
+<div class="row g-2 mb-2 align-items-center" data-extendedforms-row>
+    {% for column in columns %}
+        <div class="{{ column.type == 'number' ? 'col-2' : 'col' }}">
+            {% if column.type == 'long_text' %}
+                <textarea class="form-control" rows="2" name="{{ column.name }}"
+                    aria-label="{{ column.display_label }}"></textarea>
+            {% elseif column.type == 'number' %}
+                <input type="number" class="form-control" name="{{ column.name }}"
+                    min="1" step="1" aria-label="{{ column.display_label }}">
+            {% elseif column.type == 'dropdown' %}
+                <select class="form-select" name="{{ column.name }}" aria-label="{{ column.display_label }}">
+                    <option value="">-----</option>
+                    {% for option in column.options %}
+                        <option value="{{ option }}">{{ option }}</option>
+                    {% endfor %}
+                </select>
+            {% elseif column.type in ['glpi_item', 'glpi_dropdown', 'user_device'] %}
+                {{ column.dropdown|raw }}
+            {% else %}
+                <input type="text" class="form-control" name="{{ column.name }}"
+                    aria-label="{{ column.display_label }}">
+            {% endif %}
+        </div>
+    {% endfor %}
+    <div class="col-auto d-flex gap-1" style="width: 5rem;">
+        <button type="button" class="btn btn-sm btn-icon btn-ghost-danger"
+            data-extendedforms-remove-row title="{{ __('Remove line', 'extendedforms') }}"
+            aria-label="{{ __('Remove line', 'extendedforms') }}">
+            <i class="ti ti-circle-minus fs-2"></i>
+        </button>
+        <button type="button" class="btn btn-sm btn-icon btn-ghost-success"
+            data-extendedforms-add-row title="{{ __('Add line', 'extendedforms') }}"
+            aria-label="{{ __('Add line', 'extendedforms') }}">
+            <i class="ti ti-circle-plus fs-2"></i>
+        </button>
+    </div>
+</div>

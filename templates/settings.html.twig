@@ -1,0 +1,33 @@
+{#
+ # Aba Configurações (front/settings.php).
+ # Por enquanto só o backup: o botão usa a exportação de formulários do
+ # próprio GLPI (/Form/Export), aplicada ao formulário-repositório.
+ #}
+{% import '@extendedforms/components/help.html.twig' as help %}
+
+<div class="container-fluid">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="ti ti-database-export me-2"></i>{{ __('Backup', 'extendedforms') }}</h3>
+        </div>
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-2">
+                <a class="btn btn-primary" href="{{ export_url }}">
+                    <i class="ti ti-download me-1"></i>{{ __('Export models', 'extendedforms') }}
+                </a>
+                {{ help.icon(__('Downloads a file with every section and question of the repository.', 'extendedforms')) }}
+            </div>
+
+            <hr>
+            {# Enviado para front/settings.php, que chama Repository::importBackup #}
+            <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">
+                <input type="file" name="backup_file" accept=".json,application/json" class="form-control w-auto" required>
+                <button type="submit" name="import_models" value="1" class="btn btn-outline-primary">
+                    <i class="ti ti-upload me-1"></i>{{ __('Import models', 'extendedforms') }}
+                </button>
+                {{ help.icon(__('Restores the models of a backup that no longer exist. Existing models are not changed, and copies in other forms are not relinked.', 'extendedforms')) }}
+            </form>
+        </div>
+    </div>
+</div>

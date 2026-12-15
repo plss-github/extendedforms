@@ -1,0 +1,596 @@
+# Tradução pt_BR do plugin ExtendedForms
+msgid ""
+msgstr ""
+"Project-Id-Version: extendedforms\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+# src/Form/QuestionTypeCategory.php e src/Form/QuestionTypeColor.php
+msgid "Color"
+msgstr "Cor"
+
+# src/Form/QuestionTypeCpf.php
+msgid "CPF"
+msgstr "CPF"
+
+msgid "Please enter a valid CPF"
+msgstr "Informe um CPF válido"
+
+# src/Form/QuestionTypeItemQuantity.php e QuestionTypeItemQuantityConfig.php
+msgid "List with quantity"
+msgstr "Lista com quantidade"
+
+msgid "Item"
+msgstr "Item"
+
+msgid "Quantity"
+msgstr "Quantidade"
+
+msgid "Remove line"
+msgstr "Remover linha"
+
+msgid "Add line"
+msgstr "Adicionar linha"
+
+# Repositório de perguntas (src/Repository.php, src/QuestionLink.php, templates/*.html.twig, front/*.php)
+msgid "Question repository"
+msgstr "Repositório de perguntas"
+
+msgid "Question link"
+msgid_plural "Question links"
+msgstr[0] "Vínculo de pergunta"
+msgstr[1] "Vínculos de pergunta"
+
+msgid "Section %d"
+msgstr "Seção %d"
+
+msgid "This form is the question repository. Its questions are available as models in the other forms."
+msgstr "Este formulário é o repositório de perguntas. As perguntas dele ficam disponíveis como modelos nos outros formulários."
+
+msgid "Models come from the form %s."
+msgstr "Os modelos vêm do formulário %s."
+
+msgid "The repository has no questions yet."
+msgstr "O repositório ainda não tem perguntas."
+
+msgid "Model"
+msgstr "Modelo"
+
+msgid "Section"
+msgstr "Seção"
+
+msgid "Questions of this form that come from the repository"
+msgstr "Perguntas deste formulário que vêm do repositório"
+
+msgid "model: %s"
+msgstr "modelo: %s"
+
+msgid "Invalid request"
+msgstr "Requisição inválida"
+
+msgid "Question \"%s\" added to the form."
+msgstr "Pergunta \"%s\" adicionada ao formulário."
+
+# Página de configuração (front/config.php, templates/config.html.twig)
+msgid "The question repository has not been created yet."
+msgstr "O repositório de perguntas ainda não foi criado."
+
+msgid "Open the question repository"
+msgstr "Abrir o repositório de perguntas"
+
+msgid "The question repository was created."
+msgstr "O repositório de perguntas foi criado."
+
+msgid "The repository keeps question models that can be copied into any form. When a model is edited, its copies are updated."
+msgstr "O repositório guarda modelos de perguntas que podem ser copiados para qualquer formulário. Quando um modelo é editado, as cópias são atualizadas."
+
+msgid "Create the question repository"
+msgstr "Criar o repositório de perguntas"
+
+# Opções da lista com quantidade (src/Form/QuestionTypeItemQuantity.php)
+
+# Salvar pergunta existente no repositório (templates/repository_tab.html.twig, front/repository.form.php)
+msgid "Save questions of this form in the repository"
+msgstr "Salvar perguntas deste formulário no repositório"
+
+msgid "The question becomes a model, and the question in this form starts receiving the changes made to the model."
+msgstr "A pergunta vira um modelo, e a pergunta deste formulário passa a receber as alterações feitas no modelo."
+
+msgid "Question"
+msgstr "Pergunta"
+
+msgid "Save in the repository"
+msgstr "Salvar no repositório"
+
+msgid "Question \"%s\" saved in the repository."
+msgstr "Pergunta \"%s\" salva no repositório."
+
+msgid "Field"
+msgstr "Campo"
+
+msgid "The action could not be completed. Reload the page and try again."
+msgstr "Não foi possível concluir a ação. Recarregue a página e tente de novo."
+
+msgid "The repository is created in the root entity. Ask someone who can create forms there."
+msgstr "O repositório é criado na entidade raiz. Peça a alguém que possa criar formulários nela."
+
+msgid "Please choose a valid color"
+msgstr "Escolha uma cor válida"
+
+msgid "Changes made here to the name, description, type, options or default value of these questions are replaced the next time the model is edited. To change them in every form, edit the model in the repository."
+msgstr "Alterações feitas aqui no nome, na descrição, no tipo, nas opções ou no valor padrão destas perguntas são substituídas na próxima edição do modelo. Para mudar em todos os formulários, edite o modelo no repositório."
+
+# Lista de modelos (src/Model.php)
+msgid "Question model"
+msgid_plural "Question models"
+msgstr[0] "Modelo de pergunta"
+msgstr[1] "Modelos de pergunta"
+
+msgid "Questions using the model"
+msgstr "Perguntas que usam o modelo"
+
+msgid "Used in"
+msgstr "Usado em"
+
+msgid "Back to the list"
+msgstr "Voltar para a lista"
+
+msgid "Give the section a name: it has more than one question."
+msgstr "Dê um nome à seção: ela tem mais de uma pergunta."
+
+msgid "The copies of these models in other forms are kept, but stop being updated."
+msgstr "As cópias destes modelos em outros formulários continuam, mas deixam de ser atualizadas."
+
+# Abas e configurações (templates/tabs.html.twig, templates/settings.html.twig)
+msgid "Settings"
+msgstr "Configurações"
+
+msgid "Backup"
+msgstr "Backup"
+
+msgid "Export models"
+msgstr "Exportar modelos"
+
+msgid "Downloads a file with every section and question of the repository."
+msgstr "Baixa um arquivo com todas as seções e perguntas do repositório."
+
+msgid "Import models"
+msgstr "Importar modelos"
+
+msgid "Restores the models of a backup that no longer exist. Existing models are not changed, and copies in other forms are not relinked."
+msgstr "Repõe os modelos de um backup que não existem mais. Os modelos existentes não são alterados, e as cópias em outros formulários não são religadas."
+
+msgid "%1$d models restored, %2$d already existed."
+msgstr "%1$d modelos repostos, %2$d já existiam."
+
+msgid "The file could not be imported. Use a file exported from this page."
+msgstr "Não foi possível importar o arquivo. Use um arquivo exportado por esta página."
+
+# Termo de aceite (src/Form/QuestionTypeAcceptanceTerm.php e QuestionTypeAcceptanceTermConfig.php)
+msgid "Acceptance term"
+msgstr "Termo de aceite"
+
+msgid "I have read and accept the terms"
+msgstr "Li e aceito os termos"
+
+msgid "Acceptance text"
+msgstr "Texto do aceite"
+
+msgid "PDF download"
+msgstr "Download em PDF"
+
+msgid "Description in the form"
+msgstr "Descrição no formulário"
+
+msgid "Read the term"
+msgstr "Ler o termo"
+
+msgid "You must accept the term to continue"
+msgstr "Você precisa aceitar o termo para continuar"
+
+# PDF do termo de aceite (src/Form/AcceptanceTermPdf.php)
+msgid "Accepted by"
+msgstr "Aceito por"
+
+msgid "Column %d"
+msgstr "Coluna %d"
+
+msgid "Column type"
+msgstr "Tipo da coluna"
+
+msgid "Item type"
+msgstr "Tipo de item"
+
+msgid "Column title"
+msgstr "Título da coluna"
+
+msgid "Move left"
+msgstr "Mover para a esquerda"
+
+msgid "Move right"
+msgstr "Mover para a direita"
+
+msgid "Remove column"
+msgstr "Remover coluna"
+
+msgid "Add option"
+msgstr "Adicionar opção"
+
+msgid "Add column"
+msgstr "Adicionar coluna"
+
+msgid "Up to %d columns. Whoever fills in the form adds lines with the + button."
+msgstr "Até %d colunas. Quem preenche o formulário adiciona linhas com o botão +."
+
+msgid "Fill in every column of the lines you use"
+msgstr "Preencha todas as colunas das linhas que usar"
+
+msgid "Enter a whole number of at least 1 in \"%s\""
+msgstr "Digite um número inteiro a partir de 1 em \"%s\""
+
+msgid "Choose an option from the list in \"%s\""
+msgstr "Escolha uma opção da lista em \"%s\""
+
+# Termo de aceite: PDF personalizado (src/Form/AcceptanceTermPdf.php, templates/acceptance_term/pdf_settings.html.twig)
+msgid "Title of the term (question name)"
+msgstr "Título do termo (nome da pergunta)"
+
+msgid "Text of the term (question description)"
+msgstr "Texto do termo (descrição da pergunta)"
+
+msgid "Acceptance sentence"
+msgstr "Frase de aceite"
+
+msgid "Name of who accepted"
+msgstr "Nome de quem aceitou"
+
+msgid "Login of who accepted"
+msgstr "Login de quem aceitou"
+
+msgid "Email of who accepted"
+msgstr "E-mail de quem aceitou"
+
+msgid "Date and time of the acceptance"
+msgstr "Data e hora do aceite"
+
+msgid "Form name"
+msgstr "Nome do formulário"
+
+msgid "Number of the ticket created"
+msgstr "Número do chamado criado"
+
+msgid "Title of the ticket created"
+msgstr "Título do chamado criado"
+
+msgid "Entity of the ticket created"
+msgstr "Entidade do chamado criado"
+
+msgid "Example form"
+msgstr "Formulário de exemplo"
+
+msgid "Example ticket"
+msgstr "Chamado de exemplo"
+
+msgid "[answer to \"%s\"]"
+msgstr "[resposta de \"%s\"]"
+
+msgid "Top"
+msgstr "Topo"
+
+msgid "Sides"
+msgstr "Laterais"
+
+msgid "Bottom"
+msgstr "Rodapé"
+
+msgid "Question name"
+msgstr "Nome da pergunta"
+
+msgid "answer to another question of the form"
+msgstr "resposta de outra pergunta do formulário"
+
+msgid "PDF of the term"
+msgstr "PDF do termo"
+
+msgid "Template"
+msgstr "Modelo"
+
+msgid "Default template"
+msgstr "Modelo padrão"
+
+msgid "Letterhead"
+msgstr "Papel timbrado"
+
+msgid "None"
+msgstr "Nenhum"
+
+msgid "Margins (mm)"
+msgstr "Margens (mm)"
+
+msgid "Space left blank at the top, on the sides and at the bottom of each page. With a letterhead, use it so the text does not cover its header and footer."
+msgstr "Espaço deixado em branco no topo, nas laterais e no rodapé de cada página. Com papel timbrado, use para o texto não ficar por cima do cabeçalho e do rodapé dele."
+
+msgid "Preview PDF"
+msgstr "Pré-visualizar PDF"
+
+
+# Modelos de termo (src/TermTemplate.php, templates/term_template/)
+msgid "Term template"
+msgid_plural "Term templates"
+msgstr[0] "Modelo de termo"
+msgstr[1] "Modelos de termo"
+
+
+msgid "Example term"
+msgstr "Termo de exemplo"
+
+msgid "The content is too big to be previewed."
+msgstr "O conteúdo é grande demais para a pré-visualização."
+
+msgid "The PDF could not be generated. Check the template and the letterhead."
+msgstr "Não foi possível gerar o PDF. Confira o modelo e o papel timbrado."
+
+msgid "Content"
+msgstr "Conteúdo"
+
+
+msgid "Attach a PDF in the \"Documents\" tab to use it as letterhead: it is drawn behind each page of the term. Page 1 of the term uses page 1 of the PDF, page 2 uses page 2, and so on; the last page repeats. With more than one PDF attached, the most recent is used."
+msgstr "Anexe um PDF na aba \"Documentos\" para usá-lo como papel timbrado: ele é desenhado atrás de cada página do termo. A página 1 do termo usa a página 1 do PDF, a 2 usa a 2 e assim por diante; a última se repete. Com mais de um PDF anexado, vale o mais recente."
+
+
+msgid "Tag"
+msgstr "Tag"
+
+msgid "The template defines the content, the letterhead and the margins of the PDF. Templates are managed in the \"Term templates\" tab of the question repository, like the notification templates of GLPI. The preview uses the term as it is in the editor and example data in place of the answers. With \"Ask for CPF\" turned on, the CPF goes where the ##cpf## tag of the template is, or at the end if the template does not have it."
+msgstr "O modelo define o conteúdo, o papel timbrado e as margens do PDF. Os modelos ficam na aba \"Modelos de termo\" do repositório de perguntas, como os modelos de notificação do GLPI. A pré-visualização usa o termo como está no editor e dados de exemplo no lugar das respostas. Com \"Pedir CPF\" ligado, o CPF sai onde estiver a tag ##cpf## do modelo, ou no fim, se o modelo não tiver a tag."
+
+
+
+
+
+msgid "Text of the PDF. Use the tags of the list (button at the top), such as ##usuario## or ##ticket.id##; they are replaced by the data of who accepted the term and of the item created. Images pasted here go into the PDF."
+msgstr "Texto do PDF. Use as tags da lista (botão no topo), como ##usuario## ou ##ticket.id##: elas são trocadas pelos dados de quem aceitou o termo e do item criado. Imagens coladas aqui entram no PDF."
+
+msgid "Opens the PDF with what is on the screen now, even before saving, and example data in place of the answers. The letterhead and the images come from what is already saved. The tags of GLPI only get values when a real item is created, so they appear as they are."
+msgstr "Abre o PDF com o que está na tela agora, mesmo antes de salvar, e dados de exemplo no lugar das respostas. O papel timbrado e as imagens vêm do que já está salvo. As tags do GLPI só ganham valor quando um item de verdade é criado, então aparecem como estão."
+
+msgid "Tags of the term"
+msgstr "Tags do termo"
+
+msgid "Tags of GLPI for the item created by the form"
+msgstr "Tags do GLPI para o item criado pelo formulário"
+
+# Formulário de pesquisa: src/Form/SurveyDestination.php, src/SurveyResponse.php,
+# src/SurveyStatistics.php e templates/survey/
+msgid "Survey"
+msgstr "Pesquisa"
+
+msgid "Survey record"
+msgstr "Registro de pesquisa"
+
+msgid "Survey response"
+msgid_plural "Survey responses"
+msgstr[0] "Resposta de pesquisa"
+msgstr[1] "Respostas de pesquisa"
+
+msgid "Response recorded #%d"
+msgstr "Resposta registrada #%d"
+
+msgid "Client link"
+msgstr "Link do cliente"
+
+msgid "Add a \"Client from the link\" question to the form to generate one link per client."
+msgstr "Adicione ao formulário uma pergunta \"Cliente do link\" para gerar um link por cliente."
+
+msgid "Choose the client to get the link of the form and its QR code. Each client has its own link, and the answers are counted for that client in the statistics."
+msgstr "Escolha o cliente para obter o link do formulário e o QR code dele. Cada cliente tem o seu link, e as respostas contam para esse cliente nas estatísticas."
+
+msgid "The \"Direct access\" of the form is not active: the link only works for people who already have access to the form. Activate it in the \"Access controls\" tab to receive answers without login."
+msgstr "O \"Acesso direto\" do formulário não está ativo: o link só funciona para quem já tem acesso ao formulário. Ative-o na aba \"Controles de acesso\" para receber respostas sem login."
+
+msgid "Generate link"
+msgstr "Gerar link"
+
+msgid "Download QR code"
+msgstr "Baixar QR code"
+
+msgid "Link copied"
+msgstr "Link copiado"
+
+msgid "Choose a client"
+msgstr "Escolha um cliente"
+
+msgid "The link could not be generated. Reload the page and try again."
+msgstr "Não foi possível gerar o link. Recarregue a página e tente de novo."
+
+msgid "You do not have permission to do this."
+msgstr "Você não tem permissão para fazer isso."
+
+msgid "Who can see the statistics"
+msgstr "Quem pode ver as estatísticas"
+
+msgid "Besides the people who can edit the form, who can open the \"Statistics\" tab and export the answers."
+msgstr "Além de quem pode editar o formulário, quem pode abrir a aba \"Estatísticas\" e exportar as respostas."
+
+msgid "Statistics"
+msgstr "Estatísticas"
+
+msgid "From"
+msgstr "De"
+
+msgid "To"
+msgstr "Até"
+
+msgid "Client"
+msgstr "Cliente"
+
+msgid "All clients"
+msgstr "Todos os clientes"
+
+msgid "Filter"
+msgstr "Filtrar"
+
+msgid "Export CSV"
+msgstr "Exportar CSV"
+
+msgid "Responses"
+msgstr "Respostas"
+
+msgid "Responses per day"
+msgstr "Respostas por dia"
+
+msgid "No responses"
+msgstr "Nenhuma resposta"
+
+msgid "%d answered"
+msgstr "%d responderam"
+
+msgid "Percentages are calculated over the people who answered this question."
+msgstr "Os percentuais são calculados sobre quem respondeu esta pergunta."
+
+msgid "Removed option"
+msgstr "Opção removida"
+
+msgid "Average"
+msgstr "Média"
+
+msgid "Minimum"
+msgstr "Mínimo"
+
+msgid "Maximum"
+msgstr "Máximo"
+
+msgid "Median"
+msgstr "Mediana"
+
+msgid "Promoters (9-10)"
+msgstr "Promotores (9-10)"
+
+msgid "Passives (7-8)"
+msgstr "Neutros (7-8)"
+
+msgid "Detractors (0-6)"
+msgstr "Detratores (0-6)"
+
+msgid "Anonymous"
+msgstr "Anônimo"
+
+# src/Form/QuestionTypeSurveyClient.php
+msgid "Client from the link"
+msgstr "Cliente do link"
+
+msgid "Client type"
+msgstr "Tipo do cliente"
+
+msgid "Not shown to whoever answers: the client comes from the link generated in the \"Survey record\" destination. Without a valid link, the form is not sent."
+msgstr "Não aparece para quem responde: o cliente vem do link gerado no destino \"Registro de pesquisa\". Sem um link válido, o formulário não é enviado."
+
+msgid "Invalid link, ask for a new one"
+msgstr "Link inválido, peça um novo"
+
+msgid "Removed client (#%d)"
+msgstr "Cliente removido (#%d)"
+
+# src/Form/QuestionTypeScale.php
+msgid "Scale"
+msgstr "Escala"
+
+msgid "Scale type"
+msgstr "Tipo de escala"
+
+msgid "NPS (0 to 10)"
+msgstr "NPS (0 a 10)"
+
+msgid "Stars (1 to 5)"
+msgstr "Estrelas (1 a 5)"
+
+msgid "Label of the lowest score"
+msgstr "Rótulo da menor nota"
+
+msgid "Label of the highest score"
+msgstr "Rótulo da maior nota"
+
+msgid "Please choose a score"
+msgstr "Escolha uma nota"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Print"
+msgstr "Imprimir"
+
+msgid "Without dates, the last %d days are shown. Choose the dates to see another period."
+msgstr "Sem datas, são mostrados os últimos %d dias. Escolha as datas para ver outro período."
+
+msgid "The statistics could not be loaded. Reload the page and try again."
+msgstr "Não foi possível carregar as estatísticas. Recarregue a página e tente de novo."
+
+msgid "Removed user (#%d)"
+msgstr "Usuário removido (#%d)"
+
+# src/Form/ItemMultipleSelectionTrait.php e MultipleItemsField.php
+msgid "Allow multiple choices"
+msgstr "Permitir múltiplas escolhas"
+
+msgid "Items from multiple selection questions"
+msgstr "Itens das perguntas de múltipla escolha"
+
+msgid "Associate the chosen items"
+msgstr "Associar os itens escolhidos"
+
+msgid "Do not associate"
+msgstr "Não associar"
+
+msgid "Items chosen in the questions of this form with \"Allow multiple choices\" turned on. Only the types that can be linked to a ticket are associated, such as computers and monitors."
+msgstr "Itens escolhidos nas perguntas deste formulário com \"Permitir múltiplas escolhas\" ligada. Só são associados os tipos que podem ser ligados a um chamado, como computadores e monitores."
+
+# src/Form/MultipleLinkedITILObjectsField.php
+msgid "Assistance objects from multiple choice questions"
+msgstr "Objetos de assistência das perguntas de múltipla escolha"
+
+msgid "Do not link"
+msgstr "Não vincular"
+
+msgid "Tickets, changes and problems chosen in the \"GLPI objects\" questions of this form with \"Allow multiple choices\" turned on. Each one is linked to the created item with the chosen link type."
+msgstr "Chamados, mudanças e problemas escolhidos nas perguntas \"Objetos do GLPI\" deste formulário com \"Permitir múltiplas escolhas\" ligada. Cada um é vinculado ao item criado com o tipo de vínculo escolhido."
+
+# src/Form/QuestionTypeAcceptanceTerm.php e AcceptanceTermPdf.php (CPF no termo)
+msgid "Ask for CPF"
+msgstr "Pedir CPF"
+
+msgid "CPF typed by who accepted (option \"Ask for CPF\" of the question)"
+msgstr "CPF digitado por quem aceitou (opção \"Pedir CPF\" da pergunta)"
+
+# templates/repository_tab.html.twig
+msgid "Repository models"
+msgstr "Modelos do repositório"
+
+# templates/config.html.twig
+msgid "Give the section a name."
+msgstr "Dê um nome à seção."
+
+# templates/repository_tab.html.twig e front/repository.form.php (seção inteira)
+msgid "Repository sections"
+msgstr "Seções do repositório"
+
+msgid "Adds the section with its name and all its questions: in the first section of the form, if it is still empty, or at the end of the form. Each question stays linked to its model and receives the changes made to it. GLPI only shows the section names when the form has more than one section."
+msgstr "Adiciona a seção com o nome e todas as perguntas dela: na primeira seção do formulário, se ela ainda estiver vazia, ou no fim do formulário. Cada pergunta continua vinculada ao seu modelo e recebe as alterações feitas nele. O GLPI só mostra os nomes das seções quando o formulário tem mais de uma seção."
+
+msgid "Section \"%1$s\" added to the form with %2$d question."
+msgid_plural "Section \"%1$s\" added to the form with %2$d questions."
+msgstr[0] "Seção \"%1$s\" adicionada ao formulário com %2$d pergunta."
+msgstr[1] "Seção \"%1$s\" adicionada ao formulário com %2$d perguntas."
+
+# src/Form/QuestionTypePhone.php
+msgid "Phone"
+msgstr "Telefone"
+
+msgid "Please enter a valid phone number with area code"
+msgstr "Informe um telefone válido, com DDD"
+
+# src/Form/QuestionTypeItemMultiple.php
+msgid "Choose only items from the list"
+msgstr "Escolha só itens da lista"

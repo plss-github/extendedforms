@@ -1,0 +1,152 @@
+{#
+ # Editor do repositório de perguntas (front/config.php).
+ # Sem repositório, mostra só o aviso com o botão de criar. Com o repositório
+ # criado, este template só traz o CSS e um pequeno script: o editor de
+ # perguntas do GLPI é desenhado logo depois (Form::showForm), sem as abas do
+ # formulário, e o CSS esconde o que não faz sentido para o repositório,
+ # inclusive as seções que não estão sendo editadas (section_uuid).
+ #}
+{% if repository is null %}
+    <div class="container-fluid">
+        <div class="alert alert-info">
+            <p>
+                {{ __('The repository keeps question models that can be copied into any form. When a model is edited, its copies are updated.', 'extendedforms') }}
+            </p>
+            {% if can_create %}
+                <form method="post" action="">
+                    <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" name="create_repository" class="btn btn-primary">
+                        <i class="ti ti-plus me-1"></i>{{ __('Create the question repository', 'extendedforms') }}
+                    </button>
+                </form>
+            {% else %}
+                <span class="text-muted">
+                    {{ __('The repository is created in the root entity. Ask someone who can create forms there.', 'extendedforms') }}
+                </span>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+<style>
+    /* Editor do repositório: só o que importa para editar os modelos */
+    .extendedforms-repository-editor label.form-switch:has(input[name="is_active"]),
+    .extendedforms-repository-editor [data-glpi-form-editor-header-description],
+    .extendedforms-repository-editor [data-glpi-form-editor] section.col-lg-4,
+    .extendedforms-repository-editor [data-glpi-form-editor-preview-actions],
+    .extendedforms-repository-editor button[name="delete"],
+    .extendedforms-repository-editor button[name="restore"],
+    .extendedforms-repository-editor button[name="purge"] {
+        display: none !important;
+    }
+    .extendedforms-repository-editor .form-details .card-status-start {
+        background: var(--tblr-secondary) !important;
+    }
+</style>
+
+{% if section_uuid %}
+<style>
+    /* Só a seção em edição aparece. As outras continuam na página (e são
+       enviadas ao salvar, sem mudança): só não são mostradas. Também somem
+       o cartão com o nome do formulário-repositório e o botão de nova seção. */
+    .extendedforms-repository-editor [data-glpi-form-editor-section]:not(:has(input[value="{{ section_uuid }}"])),
+    .extendedforms-repository-editor [data-glpi-form-editor-form-details],
+    .extendedforms-repository-editor [data-glpi-form-editor-form-extra-details],
+    .extendedforms-repository-editor [data-glpi-form-editor-on-click="add-section"] {
+        display: none !important;
+    }
+    /* No GLPI toda pergunta fica em uma seção, mas aqui a seção só aparece
+       quando faz sentido. O cartão dela (descrição, duplicar, mover,
+       excluir) nunca aparece: excluir a seção deixaria a tela sem saída. */
+    .extendedforms-repository-editor section[data-glpi-form-editor-section-details] {
+        display: none !important;
+    }
+    /* A aba com o nome da seção só aparece com mais de uma pergunta
+       (classe extendedforms-has-section, ligada pelo script abaixo). */
+    .extendedforms-repository-editor div[data-glpi-form-editor-section-details] {
+        display: none !important;
+    }
+    .extendedforms-repository-editor.extendedforms-has-section div[data-glpi-form-editor-section-details] {
+        display: block !important;
+    }
+</style>
+
+{# Barra do plugin acima do editor: voltar para a lista, nova seção e adicionar
+   pergunta. O recuo à direita alinha os botões com o cartão do editor. #}
+<div class="container-fluid d-flex flex-wrap align-items-center gap-2 mt-2 mb-3 pe-5">
+    <a class="btn btn-ghost-secondary" href="{{ list_url }}">
+        <i class="ti ti-arrow-left me-1"></i>{{ __('Back to the list', 'extendedforms') }}
+    </a>
+    <a class="btn btn-outline-primary ms-auto" href="{{ new_section_url }}">
+        <i class="ti ti-section me-1"></i>{{ __('Add a section') }}
+    </a>
+    <button type="button" class="btn btn-primary" data-extendedforms-add-question>
+        <i class="ti ti-plus me-1"></i>{{ __('Add a question') }}
+    </button>
+</div>
+
+<script>
+    $(function () {
+        const editor  = $('.extendedforms-repository-editor');
+        const section = editor.find('[data-glpi-form-editor-section]')
+            .filter((i, s) => $(s).find('input[value="{{ section_uuid|e('js') }}"]').length > 0);
+        if (section.length === 0) {
+            return;
+        }
+
+        const questions = () => section.find('[data-glpi-form-editor-question]');
+
+        // Seção criada por "Adicionar seção" (ou que já tem nome): o nome
+        // fica à vista e é exigido já com uma pergunta
+        const asSection = {{ as_section ? 'true' : 'false' }};
+        const needsName = () => asSection ? questions().length > 0 : questions().length > 1;
+
+        // Mostra a aba com o nome da seção quando ela é uma seção de verdade
+        const refresh = () => editor.toggleClass('extendedforms-has-section', asSection || questions().length > 1);
+
+        // "+ Adicionar pergunta": aciona o botão nativo do editor (que fica
+        // escondido). O editor insere a pergunta ao lado do item "ativo",
+        // então marca como ativo a última pergunta, ou a seção se estiver vazia.
+        const addQuestion = () => {
+            const last   = questions().last();
+            const holder = last.length > 0 ? last : section;
+            holder.attr(
+                last.length > 0 ? 'data-glpi-form-editor-active-question' : 'data-glpi-form-editor-active-section',
+                ''
+            );
+            const button = holder.find('[data-glpi-form-editor-on-click="add-question"]').first();
+            if (button.length > 0) {
+                button[0].click();
+            }
+        };
+        $('[data-extendedforms-add-question]').on('click', addQuestion);
+
+        // Perguntas entram e saem sem recarregar a página: observa a seção
+        new MutationObserver(refresh).observe(
+            section.find('[data-glpi-form-editor-section-blocks]')[0],
+            { childList: true, subtree: true }
+        );
+        refresh();
+
+        // Seção vazia ("+ Adicionar" do cabeçalho): já abre a primeira
+        // pergunta, depois de o editor do GLPI terminar de carregar.
+        if (questions().length === 0) {
+            setTimeout(addQuestion, 400);
+        }
+
+        // Seção que precisa de nome (needsName) e está sem nome: não salva. Fase de captura,
+        // para rodar antes do salvamento do editor do GLPI.
+        document.addEventListener('submit', (event) => {
+            const name = section.find('[data-glpi-form-editor-section-details-name]');
+            if (needsName() && name.val().trim() === '') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                glpi_toast_error(asSection
+                    ? "{{ __('Give the section a name.', 'extendedforms')|e('js') }}"
+                    : "{{ __('Give the section a name: it has more than one question.', 'extendedforms')|e('js') }}");
+                name.trigger('focus');
+            }
+        }, true);
+    });
+</script>
+{% endif %}

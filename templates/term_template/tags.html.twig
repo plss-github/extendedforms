@@ -1,0 +1,34 @@
+{#
+ # Começo da janela "Mostrar a lista de tags disponíveis" do modelo de termo
+ # (front/termtemplate.tags.php): as tags do termo e a escolha do item cujas
+ # tags do GLPI aparecem logo abaixo (tabela nativa dos modelos de notificação).
+ #}
+<h4 class="mt-2">{{ __('Tags of the term', 'extendedforms') }}</h4>
+<table class="table table-hover card-table mb-4">
+    <thead>
+        <tr>
+            <th>{{ __('Tag', 'extendedforms') }}</th>
+            <th>{{ __('Description') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for name, label in variables %}
+            <tr>
+                <td><code>##{{ name }}##</code></td>
+                <td>{{ label }}</td>
+            </tr>
+        {% endfor %}
+        <tr>
+            <td><code>##resposta.{{ __('Question name', 'extendedforms') }}##</code></td>
+            <td>{{ __('answer to another question of the form', 'extendedforms') }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<h4>{{ __('Tags of GLPI for the item created by the form', 'extendedforms') }}</h4>
+<div class="btn-group mb-2" role="group">
+    {% for type, label in itemtypes %}
+        <a class="btn btn-sm {{ type == itemtype ? 'btn-primary' : 'btn-outline-primary' }}"
+            href="?{{ {itemtype: type}|url_encode }}">{{ label }}</a>
+    {% endfor %}
+</div>

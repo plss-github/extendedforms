@@ -1,0 +1,178 @@
+{#
+ # Estatísticas do formulário de pesquisa (SurveyStatistics::render): aba
+ # "Estatísticas" do formulário e página front/survey_statistics.php.
+ #
+ # Os filtros vão por GET para a página das estatísticas. Dentro da aba, o JS
+ # no fim busca o mesmo conteúdo em ajax/survey_statistics.php e troca o
+ # bloco, sem sair do formulário. As barras são as do Tabler (progress), sem JS.
+ #}
+{% import '@extendedforms/components/help.html.twig' as help %}
+
+{% macro bars(rows, color = 'bg-primary') %}
+    <table class="table table-sm table-borderless mb-0">
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td class="text-nowrap" style="width: 30%;">{{ row.label }}</td>
+                    <td class="align-middle">
+                        <div class="progress progress-sm" role="progressbar" aria-label="{{ row.label }}"
+                            aria-valuenow="{{ row.percent ?? row.width }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar {{ row.color ?? color }}" style="width: {{ row.percent ?? row.width }}%"></div>
+                        </div>
+                    </td>
+                    <td class="text-end text-nowrap" style="width: 7rem;">
+                        <strong>{{ row.count }}</strong>
+                        {% if row.percent is defined %}
+                            <span class="text-muted">({{ row.percent }}%)</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endmacro %}
+
+{% macro summary(values) %}
+    <div class="d-flex flex-wrap gap-4">
+        {% for label, value in values %}
+            <div>
+                <div class="text-muted small">{{ label }}</div>
+                <div class="h2 mb-0">{{ value }}</div>
+            </div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+<div class="p-3" data-extendedforms-survey-stats data-ajax-url="{{ ajax_url }}">
+    <form method="get" action="{{ page_url }}" class="d-flex flex-wrap align-items-end gap-2 mb-3"
+        data-extendedforms-survey-filters>
+        <input type="hidden" name="forms_id" value="{{ form.getID() }}">
+        <div>
+            <label class="form-label d-flex align-items-center gap-1" for="extendedforms-survey-from">
+                {{ __('From', 'extendedforms') }}
+                {% if filters.is_default_period %}
+                    {{ help.icon(__('Without dates, the last %d days are shown. Choose the dates to see another period.', 'extendedforms')|format(default_days)) }}
+                {% endif %}
+            </label>
+            <input type="date" class="form-control" id="extendedforms-survey-from" name="from" value="{{ filters.from }}">
+        </div>
+        <div>
+            <label class="form-label" for="extendedforms-survey-to">{{ __('To', 'extendedforms') }}</label>
+            <input type="date" class="form-control" id="extendedforms-survey-to" name="to" value="{{ filters.to }}">
+        </div>
+        <div>
+            <label class="form-label" for="extendedforms-survey-client">{{ __('Client', 'extendedforms') }}</label>
+            <select class="form-select" id="extendedforms-survey-client" name="client">
+                <option value="">{{ __('All clients', 'extendedforms') }}</option>
+                {% for value, name in clients %}
+                    <option value="{{ value }}" {{ value == filters.client ? 'selected' }}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">
+            <i class="ti ti-filter me-1"></i>{{ __('Filter', 'extendedforms') }}
+        </button>
+        <a href="{{ export_url }}" class="btn btn-outline-secondary ms-auto">
+            <i class="ti ti-file-spreadsheet me-1"></i>{{ __('Export CSV', 'extendedforms') }}
+        </a>
+    </form>
+
+    <div class="row row-cards mb-3">
+        <div class="col-sm-4 col-lg-3">
+            <div class="card card-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted">{{ __('Responses', 'extendedforms') }}</div>
+                    <div class="h1 mb-0">{{ total }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-8 col-lg-9">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="ti ti-calendar me-1"></i>{{ __('Responses per day', 'extendedforms') }}</h3>
+                </div>
+                <div class="card-body overflow-auto" style="max-height: 16rem;">
+                    {% if per_day is empty %}
+                        <span class="text-muted">{{ __('No responses', 'extendedforms') }}</span>
+                    {% else %}
+                        {{ _self.bars(per_day) }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row row-cards">
+        {% for block in blocks %}
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title d-flex align-items-center gap-1">
+                            <i class="{{ block.icon }}" title="{{ block.type }}"></i>{{ block.title }}
+                        </h3>
+                        <div class="card-actions text-muted small d-flex align-items-center gap-1">
+                            {{ __('%d answered', 'extendedforms')|format(block.answered) }}
+                            {{ help.icon(__('Percentages are calculated over the people who answered this question.', 'extendedforms')) }}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% if block.answered == 0 %}
+                            <span class="text-muted">{{ __('No responses', 'extendedforms') }}</span>
+                        {% elseif block.kind == 'bars' %}
+                            {{ _self.bars(block.rows) }}
+                        {% elseif block.kind == 'summary' %}
+                            {{ _self.summary(block.summary) }}
+                        {% elseif block.kind == 'texts' %}
+                            <div class="list-group list-group-flush">
+                                {% for text in block.texts %}
+                                    <div class="list-group-item px-0">
+                                        <div class="text-break" style="white-space: pre-line;">{{ text.text }}</div>
+                                        <div class="text-muted small">{{ text.date }}</div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% elseif block.kind == 'scale' %}
+                            {{ _self.summary(block.summary|merge(block.nps ? {'NPS': block.nps.score} : {})) }}
+                            {% if block.nps %}
+                                <div class="mt-3">{{ _self.bars(block.nps.rows) }}</div>
+                            {% endif %}
+                            <hr class="my-3">
+                            {{ _self.bars(block.rows) }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    if (!window.extendedformsSurveyStats) {
+        window.extendedformsSurveyStats = true;
+
+        // Na aba do formulário, filtra sem sair da página
+        document.addEventListener('submit', async (event) => {
+            const filters = event.target.closest('[data-extendedforms-survey-filters]');
+            const container = filters?.closest('[data-extendedforms-survey-stats]');
+            if (!container) {
+                return;
+            }
+            event.preventDefault();
+
+            const query = new URLSearchParams(new FormData(filters)).toString();
+            const error = {{ __('The statistics could not be loaded. Reload the page and try again.', 'extendedforms')|json_encode|raw }};
+            try {
+                const response = await fetch(container.dataset.ajaxUrl + '?' + query, {
+                    credentials: 'same-origin',
+                    headers: {'X-Requested-With': 'XMLHttpRequest'},
+                });
+                if (!response.ok) {
+                    throw new Error(response.status);
+                }
+                $(container).replaceWith(await response.text());
+            } catch (e) {
+                glpi_toast_error(error);
+            }
+        });
+    }
+</script>

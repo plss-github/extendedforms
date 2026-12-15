@@ -1,0 +1,273 @@
+{#
+ # Editor da pergunta "Lista com quantidade" (QuestionTypeItemQuantity::renderAdministrationTemplate).
+ #
+ # Cada coluna é um cartão com título, tipo e o que o tipo precisa: as opções
+ # (lista suspensa) ou o tipo de item (objetos e listas suspensas do GLPI).
+ # O botão de adicionar coluna fica no fim da linha, ao lado da última coluna.
+ # O editor do GLPI só monta extra_data de um nível (nome[chave]), então os
+ # campos visíveis não têm "name": o JS no fim junta tudo num JSON e grava no
+ # campo escondido "columns", que é o único enviado.
+ #
+ # Os controles (tipo, opções, botões) têm data-glpi-form-editor-question-extra-details:
+ # o GLPI só os mostra quando a pergunta está selecionada no editor.
+ #
+ # Não usar <textarea> aqui: o editor do GLPI trata todo textarea de pergunta
+ # nova como editor de texto rico e quebra.
+ #}
+{% macro type_select(column_types, column) %}
+    {% set value = column.type %}
+    <select class="form-select form-select-sm" data-extendedforms-iq-field="type"
+        aria-label="{{ __('Column type', 'extendedforms') }}">
+        {% for group, choices in column_types %}
+            <optgroup label="{{ group }}">
+                {% for choice_value, choice_label in choices %}
+                    <option value="{{ choice_value }}" {{ choice_value == value ? 'selected' }}>{{ choice_label }}</option>
+                {% endfor %}
+            </optgroup>
+        {% endfor %}
+    </select>
+{% endmacro %}
+
+{# Tipo de item de uma coluna de objeto ou lista suspensa do GLPI. Há um seletor
+   por tipo de coluna; só o do tipo escolhido aparece. #}
+{% macro itemtype_select(itemtypes, column, column_type) %}
+    <select class="form-select form-select-sm mt-2 {{ column.type != column_type ? 'd-none' }}"
+        data-extendedforms-iq-itemtype="{{ column_type }}" aria-label="{{ __('Item type', 'extendedforms') }}">
+        {% for group, choices in itemtypes[column_type] %}
+            <optgroup label="{{ group }}">
+                {% for choice_value, choice_label in choices %}
+                    <option value="{{ choice_value }}" {{ choice_value == column.itemtype ? 'selected' }}>{{ choice_label }}</option>
+                {% endfor %}
+            </optgroup>
+        {% endfor %}
+    </select>
+{% endmacro %}
+
+{% macro option_row(value) %}
+    <div class="d-flex gap-1 align-items-center mb-1" data-extendedforms-iq-option>
+        <i class="ti ti-point text-muted"></i>
+        <input type="text" class="form-control form-control-sm" value="{{ value }}"
+            placeholder="{{ __('Enter an option') }}" aria-label="{{ __('Selectable option') }}">
+        <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary"
+            data-extendedforms-iq-action="remove-option" aria-label="{{ __('Remove option') }}">
+            <i class="ti ti-x"></i>
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro column_card(column_types, itemtypes, column, index) %}
+    {% import _self as ef %}
+    <div class="col" style="min-width: 11rem;" data-extendedforms-iq-column>
+        <div class="border rounded p-2 h-100">
+            <div class="d-flex gap-1 align-items-center">
+                <input type="text" class="form-control form-control-sm fw-bold" data-extendedforms-iq-field="label"
+                    value="{{ column.label }}" placeholder="{{ __('Column %d', 'extendedforms')|format(index + 1) }}"
+                    aria-label="{{ __('Column title', 'extendedforms') }}">
+                <div class="d-flex" data-glpi-form-editor-question-extra-details>
+                    <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" data-extendedforms-iq-action="move-left"
+                        title="{{ __('Move left', 'extendedforms') }}" aria-label="{{ __('Move left', 'extendedforms') }}">
+                        <i class="ti ti-chevron-left"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" data-extendedforms-iq-action="move-right"
+                        title="{{ __('Move right', 'extendedforms') }}" aria-label="{{ __('Move right', 'extendedforms') }}">
+                        <i class="ti ti-chevron-right"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-icon btn-ghost-danger" data-extendedforms-iq-action="remove-column"
+                        title="{{ __('Remove column', 'extendedforms') }}" aria-label="{{ __('Remove column', 'extendedforms') }}">
+                        <i class="ti ti-trash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-2" data-glpi-form-editor-question-extra-details>
+                {{ ef.type_select(column_types, column) }}
+                {% for column_type in itemtypes|keys %}
+                    {{ ef.itemtype_select(itemtypes, column, column_type) }}
+                {% endfor %}
+            </div>
+
+            {# Opções da lista suspensa: só aparecem quando o tipo é "Lista suspensa" #}
+            <div class="mt-2 {{ column.type != 'dropdown' ? 'd-none' }}" data-extendedforms-iq-options data-glpi-form-editor-question-extra-details>
+                <div data-extendedforms-iq-option-list>
+                    {% for option in column.options %}
+                        {{ ef.option_row(option) }}
+                    {% endfor %}
+                </div>
+                <button type="button" class="btn btn-sm btn-ghost-secondary" data-extendedforms-iq-action="add-option">
+                    <i class="ti ti-plus me-1"></i>{{ __('Add option', 'extendedforms') }}
+                </button>
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% import _self as ef %}
+{% import '@extendedforms/components/help.html.twig' as help %}
+
+<div data-extendedforms-iq-editor data-max-columns="{{ max_columns }}">
+    <input type="hidden" name="columns" value="{{ columns|json_encode }}"
+        data-glpi-form-editor-specific-question-extra-data data-extendedforms-iq-value>
+
+    {# Modelos usados pelo JS para criar uma coluna ou uma opção nova #}
+    <template data-extendedforms-iq-new-column>
+        {{ ef.column_card(column_types, itemtypes, {label: '', type: 'short_text', options: [], itemtype: ''}, 0) }}
+    </template>
+    <template data-extendedforms-iq-new-option>{{ ef.option_row('') }}</template>
+
+    <div class="row g-2" data-extendedforms-iq-columns>
+        {% for column in columns %}
+            {{ ef.column_card(column_types, itemtypes, column, loop.index0) }}
+        {% endfor %}
+
+        <div class="col-auto d-flex align-items-start gap-1" data-extendedforms-iq-add-column data-glpi-form-editor-question-extra-details>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-extendedforms-iq-action="add-column"
+                title="{{ __('Add column', 'extendedforms') }}" aria-label="{{ __('Add column', 'extendedforms') }}"
+                {{ columns|length >= max_columns ? 'disabled' }}>
+                <i class="ti ti-column-insert-right"></i>
+            </button>
+            {{ help.icon(__('Up to %d columns. Whoever fills in the form adds lines with the + button.', 'extendedforms')|format(max_columns)) }}
+        </div>
+    </div>
+</div>
+
+<script>
+    if (!window.extendedformsItemQuantityColumns) {
+        window.extendedformsItemQuantityColumns = true;
+
+        // Junta os cartões no JSON do campo escondido "columns".
+        // O tipo de item vem do seletor do tipo de coluna escolhido, se houver.
+        const serialize = (editor) => {
+            const columns = [...editor.querySelectorAll('[data-extendedforms-iq-columns] > [data-extendedforms-iq-column]')].map((card) => {
+                const type = card.querySelector('[data-extendedforms-iq-field="type"]').value;
+                const itemtype_select = card.querySelector(`[data-extendedforms-iq-itemtype="${type}"]`);
+                return {
+                    label: card.querySelector('[data-extendedforms-iq-field="label"]').value,
+                    type: type,
+                    itemtype: itemtype_select ? itemtype_select.value : '',
+                    options: [...card.querySelectorAll('[data-extendedforms-iq-option] input')]
+                        .map((input) => input.value.trim())
+                        .filter((value) => value !== ''),
+                };
+            });
+            editor.querySelector('[data-extendedforms-iq-value]').value = JSON.stringify(columns);
+        };
+
+        // Atualiza o que depende da quantidade de colunas: os textos padrão
+        // ("Coluna N"), o botão de adicionar e as setas das pontas.
+        const refresh = (editor) => {
+            const cards = [...editor.querySelectorAll('[data-extendedforms-iq-columns] > [data-extendedforms-iq-column]')];
+            const label_template = {{ __('Column %d', 'extendedforms')|json_encode|raw }};
+            cards.forEach((card, index) => {
+                card.querySelector('[data-extendedforms-iq-field="label"]').placeholder = label_template.replace('%d', index + 1);
+                card.querySelector('[data-extendedforms-iq-action="move-left"]').disabled = index === 0;
+                card.querySelector('[data-extendedforms-iq-action="move-right"]').disabled = index === cards.length - 1;
+                card.querySelector('[data-extendedforms-iq-action="remove-column"]').disabled = cards.length === 1;
+            });
+            editor.querySelector('[data-extendedforms-iq-action="add-column"]').disabled =
+                cards.length >= parseInt(editor.dataset.maxColumns, 10);
+            serialize(editor);
+        };
+
+        const changed = (editor) => {
+            refresh(editor);
+            if (typeof window.setHasUnsavedChanges === 'function') {
+                window.setHasUnsavedChanges(true);
+            }
+        };
+
+        const fromTemplate = (editor, selector) =>
+            editor.querySelector(selector).content.firstElementChild.cloneNode(true);
+
+        document.addEventListener('input', (event) => {
+            const editor = event.target.closest('[data-extendedforms-iq-editor]');
+            if (editor) {
+                serialize(editor);
+            }
+        });
+
+        document.addEventListener('change', (event) => {
+            const editor = event.target.closest('[data-extendedforms-iq-editor]');
+            if (!editor) {
+                return;
+            }
+            // Troca de tipo: mostra só o que o tipo usa (opções ou tipo de item)
+            if (event.target.matches('[data-extendedforms-iq-field="type"]')) {
+                const card = event.target.closest('[data-extendedforms-iq-column]');
+                card.querySelectorAll('[data-extendedforms-iq-itemtype]').forEach((select) => {
+                    select.classList.toggle('d-none', select.dataset.extendedformsIqItemtype !== event.target.value);
+                });
+                const options = card.querySelector('[data-extendedforms-iq-options]');
+                const is_dropdown = event.target.value === 'dropdown';
+                options.classList.toggle('d-none', !is_dropdown);
+                if (is_dropdown && options.querySelectorAll('[data-extendedforms-iq-option]').length === 0) {
+                    options.querySelector('[data-extendedforms-iq-option-list]').append(fromTemplate(editor, '[data-extendedforms-iq-new-option]'));
+                }
+            }
+            changed(editor);
+        });
+
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-extendedforms-iq-action]');
+            const editor = button?.closest('[data-extendedforms-iq-editor]');
+            if (!editor) {
+                return;
+            }
+            const card = button.closest('[data-extendedforms-iq-column]');
+            const list = editor.querySelector('[data-extendedforms-iq-columns]');
+
+            switch (button.dataset.extendedformsIqAction) {
+                case 'add-column': {
+                    const new_card = fromTemplate(editor, '[data-extendedforms-iq-new-column]');
+                    list.querySelector('[data-extendedforms-iq-add-column]').before(new_card);
+                    new_card.querySelector('[data-extendedforms-iq-field="label"]').focus();
+                    break;
+                }
+                case 'remove-column':
+                    if (list.querySelectorAll('[data-extendedforms-iq-column]').length > 1) {
+                        card.remove();
+                    }
+                    break;
+                case 'move-left':
+                    if (card.previousElementSibling) {
+                        card.previousElementSibling.before(card);
+                    }
+                    break;
+                case 'move-right':
+                    if (card.nextElementSibling?.matches('[data-extendedforms-iq-column]')) {
+                        card.nextElementSibling.after(card);
+                    }
+                    break;
+                case 'add-option': {
+                    const row = fromTemplate(editor, '[data-extendedforms-iq-new-option]');
+                    card.querySelector('[data-extendedforms-iq-option-list]').append(row);
+                    row.querySelector('input').focus();
+                    break;
+                }
+                case 'remove-option':
+                    button.closest('[data-extendedforms-iq-option]').remove();
+                    break;
+            }
+            changed(editor);
+        });
+
+        // Enter numa opção cria a próxima, como na "Lista suspensa" nativa
+        document.addEventListener('keydown', (event) => {
+            const option = event.target.closest('[data-extendedforms-iq-option]');
+            if (!option || event.key !== 'Enter') {
+                return;
+            }
+            event.preventDefault();
+            option.closest('[data-extendedforms-iq-options]').querySelector('[data-extendedforms-iq-action="add-option"]').click();
+        });
+    }
+
+    // Estado inicial das setas e botões desta pergunta
+    document.querySelectorAll('[data-extendedforms-iq-editor]').forEach((editor) => {
+        const cards = editor.querySelectorAll('[data-extendedforms-iq-columns] > [data-extendedforms-iq-column]');
+        cards.forEach((card, index) => {
+            card.querySelector('[data-extendedforms-iq-action="move-left"]').disabled = index === 0;
+            card.querySelector('[data-extendedforms-iq-action="move-right"]').disabled = index === cards.length - 1;
+            card.querySelector('[data-extendedforms-iq-action="remove-column"]').disabled = cards.length === 1;
+        });
+    });
+</script>

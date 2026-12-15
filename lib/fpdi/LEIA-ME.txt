@@ -1,0 +1,3 @@
+FPDI v2.6.10 (https://github.com/Setasign/FPDI), licença MIT.
+Cópia sem alterações da pasta src/ da versão, usada para pôr um PDF de fundo (papel timbrado) no PDF do termo de aceite.
+Para atualizar: trocar a pasta src/ pela da versão nova.

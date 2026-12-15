@@ -1,0 +1,24 @@
+{#
+ # Ícone de ajuda "?" com o texto num balão ao passar o mouse ou ao clicar
+ # (foco), igual ao que o GLPI usa ao lado dos títulos dos campos (classe
+ # form-help). Explicações para quem usa o plugin vão aqui, e não como texto
+ # solto na tela.
+ #
+ # Uso:
+ #   {% import '@extendedforms/components/help.html.twig' as help %}
+ #   {{ help.icon(__('Texto da ajuda', 'extendedforms')) }}
+ #
+ # Com html = true, o texto é HTML (ex.: uma lista com <br>): quem chama
+ # escapa os valores. O balão só aceita as marcações simples que o Bootstrap
+ # permite (b, i, br, ul, li...).
+ #
+ # O balão é ligado por public/js/help.js (incluído em todas as páginas pelo
+ # setup.php), que também funciona em conteúdo carregado depois por AJAX/fetch.
+ # O data-bs-toggle continua para o initTooltips() do GLPI, caso ele rode antes.
+ #}
+{% macro icon(text, placement = 'top', html = false) %}
+    <span class="form-help" tabindex="0" data-extendedforms-help data-bs-toggle="tooltip"
+        data-bs-trigger="hover focus" data-bs-placement="{{ placement }}"
+        {{ html ? 'data-bs-html="true"' }} data-bs-title="{{ text }}"
+        aria-label="{{ html ? text|striptags : text }}" role="note">?</span>
+{% endmacro %}

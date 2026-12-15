@@ -1,0 +1,128 @@
+{#
+ # PDF do "Termo de aceite" no editor da pergunta
+ # (QuestionTypeAcceptanceTerm::renderAdministrationTemplate).
+ #
+ # Só aparece com a pergunta selecionada e a opção "Download em PDF" ligada.
+ # A pergunta só escolhe o modelo de termo (conteúdo, papel timbrado e
+ # margens ficam no modelo, na aba "Modelos de termo" do plugin). O editor do
+ # GLPI renomeia os campos ao salvar, então o JS acha cada um por atributos
+ # data-extendedforms-*, nunca pelo name.
+ #}
+{% import '@extendedforms/components/help.html.twig' as help %}
+
+<div class="mt-3 {{ not pdf_enabled ? 'd-none' }}" data-extendedforms-term-pdf data-url="{{ ajax_url }}"
+    data-question-id="{{ question_id }}" data-glpi-form-editor-question-extra-details>
+    <div class="border rounded p-2 d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-bold text-nowrap">
+            <i class="ti ti-file-type-pdf me-1"></i>{{ __('PDF of the term', 'extendedforms') }}
+        </span>
+        <select class="form-select form-select-sm w-auto" name="{{ field_name }}"
+            aria-label="{{ _n('Term template', 'Term templates', 1, 'extendedforms') }}"
+            data-glpi-form-editor-specific-question-extra-data data-extendedforms-term-template>
+            <option value="0">{{ __('Default template', 'extendedforms') }}</option>
+            {% for id, name in choices %}
+                <option value="{{ id }}" {{ id == selected ? 'selected' }}>{{ name }}</option>
+            {% endfor %}
+        </select>
+        <a class="btn btn-sm btn-ghost-secondary" href="{{ templates_url }}" target="_blank" rel="noopener noreferrer">
+            <i class="ti ti-file-certificate me-1"></i>{{ _n('Term template', 'Term templates', 2, 'extendedforms') }}
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-extendedforms-term-action="preview">
+            <i class="ti ti-eye me-1"></i>{{ __('Preview PDF', 'extendedforms') }}
+        </button>
+        {{ help.icon(__('The template defines the content, the letterhead and the margins of the PDF. Templates are managed in the "Term templates" tab of the question repository, like the notification templates of GLPI. The preview uses the term as it is in the editor and example data in place of the answers. With "Ask for CPF" turned on, the CPF goes where the ##cpf## tag of the template is, or at the end if the template does not have it.', 'extendedforms')) }}
+    </div>
+</div>
+
+<script>
+    if (!window.extendedformsTermPdf) {
+        window.extendedformsTermPdf = true;
+
+        const messages = {{ messages|json_encode|raw }};
+
+        const changed = () => {
+            if (typeof window.setHasUnsavedChanges === 'function') {
+                window.setHasUnsavedChanges(true);
+            }
+        };
+
+        // Nome e descrição da pergunta, como estão no editor (ainda sem salvar)
+        const questionData = (panel) => {
+            const question = panel.closest('[data-glpi-form-editor-question]');
+            const name = question?.querySelector('[data-glpi-form-editor-question-details-name]');
+            const textarea = question?.querySelector('[data-glpi-form-editor-question-description] textarea');
+            const editor = textarea && window.tinymce ? window.tinymce.get(textarea.id) : null;
+            const accept = question?.querySelector('[data-extendedforms-term-accept-label]');
+            const cpf = question?.querySelector('[data-extendedforms-term-cpf-switch]');
+            return {
+                title: name ? name.value : '',
+                text: editor ? editor.getContent() : (textarea ? textarea.value : ''),
+                accept_label: accept ? accept.value : '',
+                cpf_enabled: cpf && cpf.checked ? '1' : '0',
+            };
+        };
+
+        document.addEventListener('change', (event) => {
+            // "Download em PDF" liga e desliga o painel
+            if (event.target.matches('[data-extendedforms-term-pdf-switch]')) {
+                const question = event.target.closest('[data-glpi-form-editor-question]');
+                question?.querySelector('[data-extendedforms-term-pdf]')?.classList.toggle('d-none', !event.target.checked);
+            }
+            if (event.target.matches('[data-extendedforms-term-template]')) {
+                changed();
+            }
+        });
+
+        document.addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-extendedforms-term-action="preview"]');
+            const panel = button?.closest('[data-extendedforms-term-pdf]');
+            if (!panel) {
+                return;
+            }
+
+            // Abre a aba antes do pedido: depois dele o navegador bloquearia o pop-up
+            const preview = window.open('', '_blank');
+            const data = new FormData();
+            data.append('action', 'preview');
+            data.append('questions_id', panel.dataset.questionId);
+            data.append('termtemplates_id', panel.querySelector('[data-extendedforms-term-template]').value);
+            for (const [name, value] of Object.entries(questionData(panel))) {
+                data.append(name, value);
+            }
+
+            const response = await fetch(panel.dataset.url, {
+                method: 'POST',
+                body: data,
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-Glpi-Csrf-Token': getAjaxCsrfToken(),
+                },
+            });
+            if (!response.ok) {
+                preview?.close();
+                let message = messages.error;
+                try {
+                    message = (await response.json()).error || message;
+                } catch (e) {
+                    // Resposta sem JSON (ex.: página de erro do GLPI)
+                }
+                glpi_toast_error(message);
+                return;
+            }
+
+            const url = URL.createObjectURL(await response.blob());
+            if (preview) {
+                preview.location = url;
+            } else {
+                // Navegador bloqueou a aba nova: baixa o PDF como arquivo
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'termo.pdf';
+                link.click();
+            }
+            // A aba já carregou o PDF: libera a memória depois de um tempo
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        });
+    }
+</script>

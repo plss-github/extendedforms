@@ -1,0 +1,64 @@
+{# Pergunta "Lista com quantidade" para quem preenche (QuestionTypeItemQuantity::renderEndUserTemplate) #}
+<div data-extendedforms-item-quantity data-row-url="{{ row_url }}">
+    <div class="row g-2 mb-1 text-muted small fw-bold">
+        {% for column in columns %}
+            <div class="{{ column.type == 'number' ? 'col-2' : 'col' }}">{{ column.display_label }}</div>
+        {% endfor %}
+        <div class="col-auto" style="width: 5rem;"></div>
+    </div>
+    <div data-extendedforms-rows>
+        {{ first_row|raw }}
+    </div>
+</div>
+<style>
+    /* O GLPI repete a mensagem de erro embaixo de cada campo; mostra só a da última linha */
+    [data-extendedforms-row] .invalid-tooltip { display: none !important; }
+    [data-extendedforms-row]:last-child > div:first-child .invalid-tooltip { display: block !important; }
+</style>
+<script>
+    if (!window.extendedformsItemQuantity) {
+        window.extendedformsItemQuantity = true;
+
+        // Linha nova vazia, montada pelo servidor (inclui a lista de itens do GLPI).
+        // X-Requested-With faz o GLPI aceitar o token de acesso direto guardado na sessão.
+        // Devolve null se o servidor recusar, para não inserir uma página de erro no formulário.
+        const fetchRow = async (row) => {
+            const url = row.closest('[data-extendedforms-item-quantity]').dataset.rowUrl;
+            const response = await fetch(url, {
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) {
+                return null;
+            }
+            return $(await response.text());
+        };
+
+        document.addEventListener('click', async (event) => {
+            const add = event.target.closest('[data-extendedforms-add-row]');
+            const remove = event.target.closest('[data-extendedforms-remove-row]');
+            if (!add && !remove) {
+                return;
+            }
+            const row = (add || remove).closest('[data-extendedforms-row]');
+            const rows = row.closest('[data-extendedforms-rows]');
+
+            if (remove && rows.querySelectorAll('[data-extendedforms-row]').length > 1) {
+                row.remove();
+                return;
+            }
+
+            // "+" cria uma linha abaixo; "-" na última linha troca por uma vazia
+            const new_row = await fetchRow(row);
+            if (new_row === null) {
+                return;
+            }
+            if (add) {
+                $(row).after(new_row);
+            } else {
+                $(row).replaceWith(new_row);
+            }
+            new_row.find('input, textarea, select').first().trigger('focus');
+        });
+    }
+</script>
