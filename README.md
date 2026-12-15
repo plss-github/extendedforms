@@ -181,3 +181,4 @@ O script `plugin.sh` do esqueleto depende de `rsync` e de quebras de linha no pa
 MIT. Veja o arquivo [LICENSE](LICENSE).
 
 <!-- teste de acesso - Pedro -->
+<!-- teste de acesso - Gabriel -->
