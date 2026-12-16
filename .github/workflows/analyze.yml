@@ -25,7 +25,7 @@ jobs:
 
     steps:
       - name: Baixar código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configurar PHP
         uses: shivammathur/setup-php@v2
@@ -51,6 +51,7 @@ jobs:
       # ---------- 2. Padrão de código GLPI ----------
       - name: PHPCS (GLPI coding standard)
         id: phpcs
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
           composer init --no-interaction --name=ci/tools >/dev/null
@@ -60,7 +61,7 @@ jobs:
           # Violações de estilo não reprovam o job: viram aviso (exit 0)
           if "$RUNNER_TEMP/tools/vendor/bin/phpcs" \
             --standard="$RUNNER_TEMP/tools/vendor/glpi-project/coding-standard/GlpiStandard/ruleset.xml" \
-            --extensions=php --ignore=vendor,node_modules \
+            --extensions=php --ignore='*/vendor/*,*/node_modules/*,*/lib/*' \
             --report=summary . > "$RUNNER_TEMP/phpcs.txt"; then
             cat "$RUNNER_TEMP/phpcs.txt"
             echo "result=success" >> "$GITHUB_OUTPUT"
@@ -74,12 +75,14 @@ jobs:
       # 3a. Todo endpoint (front/ e ajax/) precisa exigir autenticação ou direito.
       - name: Controle de acesso dos endpoints
         id: access
+        if: ${{ !cancelled() }}
         run: bash .github/scripts/check-endpoints.sh .
 
       # 3b. Taint analysis (Psalm): rastreia $_GET/$_POST até SQL e HTML sem tratamento.
       #     Usa o código do GLPI 11 só como referência de tipos; nada é instalado nem executado.
       - name: Taint analysis (Psalm)
         id: taint
+        if: ${{ !cancelled() }}
         run: |
           set -u
           git clone --quiet --depth 1 --branch 11.0/bugfixes https://github.com/glpi-project/glpi.git "$RUNNER_TEMP/glpi"
@@ -140,6 +143,12 @@ jobs:
           XML
 
           cd "$W"
+          # O Psalm aborta (código 1) se o plugin tem composer.json mas não tem vendor/autoload.php.
+          # dump-autoload gera só o autoloader (sem baixar dependências nem rodar scripts do plugin).
+          if [ -f composer.json ] && [ ! -f vendor/autoload.php ]; then
+            composer dump-autoload --no-interaction --no-scripts --no-plugins --quiet
+          fi
+
           rc=0
           php -d memory_limit=3G "$RUNNER_TEMP/psalm/vendor/bin/psalm" \
             --config="$RUNNER_TEMP/psalm.xml" --taint-analysis --no-progress --threads=2 \
@@ -155,6 +164,7 @@ jobs:
       # ---------- 4. Estrutura do plugin ----------
       - name: Validar estrutura
         id: structure
+        if: ${{ !cancelled() }}
         run: |
           fail=0
           for f in setup.php hook.php; do
